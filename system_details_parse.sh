@@ -650,8 +650,11 @@ echo -e " <<<<<<<<<<<<<<<<<<<<<<<<<< Initramfs/initrd/Drivers  >>>>>>>>>>>>>>>>>
 # Check if lsinitramfs or lsinitrd is installed
 if command -v lsinitramfs &> /dev/null; then
     INITRD_CMD="lsinitramfs"
+    # lsinitramfs needs the image path, lsinitrd defaults to the running kernel's image
+    INITRD_LIST_CMD="lsinitramfs /boot/initrd.img-$(uname -r)"
 elif command -v lsinitrd &> /dev/null; then
     INITRD_CMD="lsinitrd"
+    INITRD_LIST_CMD="lsinitrd"
 else
     echo "Neither lsinitramfs nor lsinitrd is installed..."
     exit 1
@@ -659,7 +662,7 @@ fi
 
 grep_mod="egrep -i 'xen|nvme|ena|lvm'"
 
-log_command "$INITRD_CMD | egrep -i 'xen|nvme|ena|lvm'" "$INITRD_CMD | $grep_mod"
+log_command "$INITRD_LIST_CMD | egrep -i 'xen|nvme|ena|lvm'" "$INITRD_LIST_CMD | $grep_mod"
 
 log_command_initramfs "/boot/aws-launch-initramfs-$(uname -r).img" "$INITRD_CMD /boot/aws-launch-initramfs-$(uname -r).img | $grep_mod" "$INITRD_CMD /boot/aws-launch-initramfs-$(uname -r).img | $grep_mod"
 log_command_initramfs "$REP_AGENT_HOME/aws-launch-initramfs-$(uname -r).img" "$INITRD_CMD $REP_AGENT_HOME/aws-launch-initramfs-$(uname -r).img | $grep_mod" "$INITRD_CMD $REP_AGENT_HOME/aws-launch-initramfs-$(uname -r).img | $grep_mod"
