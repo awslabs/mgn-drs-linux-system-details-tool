@@ -412,6 +412,8 @@ fi
 check_endpoints_connectivity() {
     local service=$1
     local region=$2
+    # Timeout in seconds for each endpoint check
+    local connect_timeout=10
     
     log_command "Checking connectivity to $service endpoints in region $region" "echo 'Starting endpoint connectivity check...'"
     
@@ -448,9 +450,9 @@ check_endpoints_connectivity() {
 
     for endpoint in "${endpoints[@]}"; do
         if command -v openssl >/dev/null 2>&1; then
-            log_command "Testing connectivity to '$endpoint' using OpenSSL" "echo -n | openssl s_client -connect $endpoint:443 2>&1"
+            log_command "Testing connectivity to '$endpoint' using OpenSSL" "echo -n | timeout $connect_timeout openssl s_client -connect $endpoint:443 2>&1; [ \$? -eq 124 ] && echo 'No response from $endpoint:443 within $connect_timeout seconds'"
         else
-            log_command "Testing connectivity to '$endpoint' using curl" "curl -v -k https://$endpoint 2>&1 | mask_proxy_credentials"
+            log_command "Testing connectivity to '$endpoint' using curl" "curl -v -k --connect-timeout $connect_timeout --max-time $((connect_timeout * 2)) https://$endpoint 2>&1 | mask_proxy_credentials"
         fi
     done
 }
