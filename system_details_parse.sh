@@ -107,6 +107,15 @@ log_command() {
     echo -e "\n\n" >> /var/log/system_details.log 2>&1
 }
 
+# Function to hide proxy credentials (user:password) in the log
+mask_proxy_credentials() {
+    sed -e 's#://[^/[:space:]]*@#://***@#g' \
+        -e 's#^\([A-Za-z_][A-Za-z0-9_]*=\)[^/[:space:]]*@#\1***@#' \
+        -e "s#\(== '\)[^/[:space:]]*@#\1***@#" \
+        -e 's#\(proxy: \)[^/[:space:]]*@#\1***@#' \
+        -e 's#\(Proxy-Authorization: \).*#\1***#'
+}
+
 # Function to display the description and the command output for initramfs/initrd
 log_command_initramfs() {
     local initramfs_file=$1
@@ -403,6 +412,8 @@ fi
 check_endpoints_connectivity() {
     local service=$1
     local region=$2
+    # Timeout in seconds for each endpoint check
+    local connect_timeout=10
     
     log_command "Checking connectivity to $service endpoints in region $region" "echo 'Starting endpoint connectivity check...'"
     
@@ -439,9 +450,9 @@ check_endpoints_connectivity() {
 
     for endpoint in "${endpoints[@]}"; do
         if command -v openssl >/dev/null 2>&1; then
-            log_command "Testing connectivity to '$endpoint' using OpenSSL" "echo -n | openssl s_client -connect $endpoint:443 2>&1"
+            log_command "Testing connectivity to '$endpoint' using OpenSSL" "echo -n | timeout $connect_timeout openssl s_client -connect $endpoint:443 2>&1; [ \$? -eq 124 ] && echo 'No response from $endpoint:443 within $connect_timeout seconds'"
         else
-            log_command "Testing connectivity to '$endpoint' using curl" "curl -v -k https://$endpoint 2>&1"
+            log_command "Testing connectivity to '$endpoint' using curl" "curl -v -k --connect-timeout $connect_timeout --max-time $((connect_timeout * 2)) https://$endpoint 2>&1 | mask_proxy_credentials"
         fi
     done
 }
@@ -510,7 +521,7 @@ log_command "dmidecode -t system" "dmidecode -t system"
 log_command "arch" "arch"
 log_command "lscpu | egrep -i Virtualization" "lscpu | egrep -i Virtualization"
 log_command "last -Fxn10 shutdown reboot" "last -Fxn10 shutdown reboot"
-log_command "env | grep -i proxy" "env | grep -i proxy"
+log_command "env | grep -i proxy" "env | grep -i proxy | mask_proxy_credentials"
 
 
 echo -e "\n <<<<<<<<<<<<<<<<<<<<<<<<<< Disks / Devices / LVM / Multipath / Mount / Memory / Drivers/Modules >>>>>>>>>>>>>>>>>>>>>>>>>> \n\n" >> "$LOG_FILE" 2>&1
