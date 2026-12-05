@@ -650,23 +650,29 @@ echo -e " <<<<<<<<<<<<<<<<<<<<<<<<<< Initramfs/initrd/Drivers  >>>>>>>>>>>>>>>>>
 # Check if lsinitramfs or lsinitrd is installed
 if command -v lsinitramfs &> /dev/null; then
     INITRD_CMD="lsinitramfs"
+    # lsinitramfs needs the image path, lsinitrd defaults to the running kernel's image
+    INITRD_LIST_CMD="lsinitramfs /boot/initrd.img-$(uname -r)"
 elif command -v lsinitrd &> /dev/null; then
     INITRD_CMD="lsinitrd"
+    INITRD_LIST_CMD="lsinitrd"
 else
-    echo "Neither lsinitramfs nor lsinitrd is installed..."
-    exit 1
+    INITRD_CMD=""
+    echo "Neither lsinitramfs nor lsinitrd is installed, skipping the initramfs listing"
+    echo -e "Neither lsinitramfs nor lsinitrd is installed, skipping the initramfs listing\n\n" >> "$LOG_FILE" 2>&1
 fi
 
 grep_mod="egrep -i 'xen|nvme|ena|lvm'"
 
-log_command "$INITRD_CMD | egrep -i 'xen|nvme|ena|lvm'" "$INITRD_CMD | $grep_mod"
+if [ -n "$INITRD_CMD" ]; then
+    log_command "$INITRD_LIST_CMD | egrep -i 'xen|nvme|ena|lvm'" "$INITRD_LIST_CMD | $grep_mod"
 
-log_command_initramfs "/boot/aws-launch-initramfs-$(uname -r).img" "$INITRD_CMD /boot/aws-launch-initramfs-$(uname -r).img | $grep_mod" "$INITRD_CMD /boot/aws-launch-initramfs-$(uname -r).img | $grep_mod"
-log_command_initramfs "$REP_AGENT_HOME/aws-launch-initramfs-$(uname -r).img" "$INITRD_CMD $REP_AGENT_HOME/aws-launch-initramfs-$(uname -r).img | $grep_mod" "$INITRD_CMD $REP_AGENT_HOME/aws-launch-initramfs-$(uname -r).img | $grep_mod"
-log_command_initramfs "/boot/aws-launch-initrd-$(uname -r)" "$INITRD_CMD /boot/aws-launch-initrd-$(uname -r) | $grep_mod (----- SUSE -----)" "$INITRD_CMD /boot/aws-launch-initrd-$(uname -r) | $grep_mod"
-log_command_initramfs "$REP_AGENT_HOME/aws-launch-initrd-$(uname -r)" "$INITRD_CMD $REP_AGENT_HOME/aws-launch-initrd-$(uname -r) | $grep_mod (----- SUSE -----)" "$INITRD_CMD $REP_AGENT_HOME/aws-launch-initrd-$(uname -r) | $grep_mod"
-log_command_initramfs "/boot/aws-launch-initrd.img-$(uname -r)" "$INITRD_CMD /boot/aws-launch-initrd.img-$(uname -r) | $grep_mod (----- Debian -----)" "$INITRD_CMD /boot/aws-launch-initrd.img-$(uname -r) | $grep_mod"
-log_command_initramfs "$REP_AGENT_HOME/aws-launch-initrd.img-$(uname -r)" "$INITRD_CMD $REP_AGENT_HOME/aws-launch-initrd.img-$(uname -r) | $grep_mod (----- Debian -----)" "$INITRD_CMD $REP_AGENT_HOME/aws-launch-initrd.img-$(uname -r) | $grep_mod"
+    log_command_initramfs "/boot/aws-launch-initramfs-$(uname -r).img" "$INITRD_CMD /boot/aws-launch-initramfs-$(uname -r).img | $grep_mod" "$INITRD_CMD /boot/aws-launch-initramfs-$(uname -r).img | $grep_mod"
+    log_command_initramfs "$REP_AGENT_HOME/aws-launch-initramfs-$(uname -r).img" "$INITRD_CMD $REP_AGENT_HOME/aws-launch-initramfs-$(uname -r).img | $grep_mod" "$INITRD_CMD $REP_AGENT_HOME/aws-launch-initramfs-$(uname -r).img | $grep_mod"
+    log_command_initramfs "/boot/aws-launch-initrd-$(uname -r)" "$INITRD_CMD /boot/aws-launch-initrd-$(uname -r) | $grep_mod (----- SUSE -----)" "$INITRD_CMD /boot/aws-launch-initrd-$(uname -r) | $grep_mod"
+    log_command_initramfs "$REP_AGENT_HOME/aws-launch-initrd-$(uname -r)" "$INITRD_CMD $REP_AGENT_HOME/aws-launch-initrd-$(uname -r) | $grep_mod (----- SUSE -----)" "$INITRD_CMD $REP_AGENT_HOME/aws-launch-initrd-$(uname -r) | $grep_mod"
+    log_command_initramfs "/boot/aws-launch-initrd.img-$(uname -r)" "$INITRD_CMD /boot/aws-launch-initrd.img-$(uname -r) | $grep_mod (----- Debian -----)" "$INITRD_CMD /boot/aws-launch-initrd.img-$(uname -r) | $grep_mod"
+    log_command_initramfs "$REP_AGENT_HOME/aws-launch-initrd.img-$(uname -r)" "$INITRD_CMD $REP_AGENT_HOME/aws-launch-initrd.img-$(uname -r) | $grep_mod (----- Debian -----)" "$INITRD_CMD $REP_AGENT_HOME/aws-launch-initrd.img-$(uname -r) | $grep_mod"
+fi
 
 log_command "cat /proc/sys/kernel/modules_disabled" "cat /proc/sys/kernel/modules_disabled"
 log_command "modinfo xen-netfront" "modinfo xen-netfront"
